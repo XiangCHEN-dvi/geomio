@@ -1,0 +1,5 @@
+* text=auto
+
+assets/*.ply binary
+assets/*.stp binary
+assets/*.vox binary

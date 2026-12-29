@@ -1,0 +1,80 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/geomio"]
+
+[tool.hatch.build.targets.sdist]
+exclude = ["/.vscode"]
+
+[project]
+name = "geomio"
+version = "0.0.1"
+authors = [
+  {name="Xiang CHEN", email="xiangchen.ai@outlook.com"},
+]
+description = "A python package to read, write, convert, and visualize 3D files."
+readme = "README.md"
+requires-python = ">=3.10,<3.13"
+dependencies = ["numpy>=2,<3"]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "License :: OSI Approved :: Apache Software License",
+    "Operating System :: OS Independent",
+]
+
+[project.scripts]
+geomio-view = "geomio.visualization:main"
+
+[project.urls]
+Homepage = "https://github.com/XiangCHEN-dvi/3Dio"
+Issues = "https://github.com/XiangCHEN-dvi/3Dio/issues"
+
+[project.optional-dependencies]
+io = [
+    "assimp-py>=1.1,<2",
+    "cadquery>=2.7,<2.8",
+    "cadquery-ocp>=7.8.1,<7.9",
+    "ezdxf>=1.4,<2",
+    "h5py>=3.11,<4",
+    "ipywidgets>=8.0.4,<9",  # Required by the Open3D Windows wheel.
+    "laspy[lazrs]>=2.5,<3",
+    "lxml>=5,<7",
+    "meshio>=5.3.5,<6",
+    "midvoxio==0.1.6",
+    "netcdf4>=1.7,<2",
+    "networkx>=3,<4",
+    "octomap-python>=1.10,<2",
+    "open3d>=0.19,<0.20",
+    "pillow>=10",  # Imported by midvoxio but missing from its metadata.
+    "plyfile>=1.1,<2",
+    "pycollada>=0.9,<1",
+    "pye57>=0.4.15,<1",
+    "pyproj>=3.6,<4",
+    "rhino3dm>=8,<9",
+    "simpleitk>=2.4,<3",
+    "tinyvdb==0.9.1; python_version >= '3.11'",
+    "trimesh>=4.5,<5",
+    "usd-core>=25,<27",
+    "vtk>=9.3,<9.4",
+]
+gaussian = [
+    "plyfile>=1.1,<2",
+    "gaussforge==0.6.0",
+]
+viewer = [
+    "geomio[io]",
+    "pyside6-essentials>=6.7,<6.11",
+]
+
+[dependency-groups]
+dev = [
+    "geomio[io]",
+    "pytest>=8,<10",
+    "ruff>=0.11,<1",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-p no:dash"  # Open3D brings in Dash's unrelated browser test plugin.
