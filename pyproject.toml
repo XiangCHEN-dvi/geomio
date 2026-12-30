@@ -28,8 +28,8 @@ classifiers = [
 geomio-view = "geomio.visualization:main"
 
 [project.urls]
-Homepage = "https://github.com/XiangCHEN-dvi/3Dio"
-Issues = "https://github.com/XiangCHEN-dvi/3Dio/issues"
+Homepage = "https://github.com/XiangCHEN-dvi/geomio"
+Issues = "https://github.com/XiangCHEN-dvi/geomio/issues"
 
 [project.optional-dependencies]
 io = [

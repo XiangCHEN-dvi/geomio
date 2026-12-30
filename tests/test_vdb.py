@@ -1,10 +1,21 @@
 import sys
 from dataclasses import replace
+from types import SimpleNamespace
 
 import numpy as np
 import pytest
 
 import geomio
+from geomio.io.formats.vdb import _select
+
+
+def test_multi_grid_selection():
+    doc = SimpleNamespace(grid_count=2, grid_name=["smoke", "velocity"].__getitem__)
+    with pytest.raises(ValueError, match="Select one"):
+        _select(doc, None)
+    assert _select(doc, "velocity") == 1
+    assert _select(doc, 0) == 0
+
 
 pytestmark = pytest.mark.skipif(
     sys.version_info < (3, 11), reason="TinyVDB wheels require Python 3.11+"

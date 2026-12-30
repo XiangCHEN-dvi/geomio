@@ -1,0 +1,13 @@
+:root {
+  --vp-c-brand-1: #265dc8;
+  --vp-c-brand-2: #1846a1;
+  --vp-c-brand-3: #215dd6;
+  --vp-c-brand-soft: #2976ec16;
+}
+.VPNavBarTitle .title { font-size: 21px; letter-spacing: -.7px; }
+@media (min-width: 768px) {
+  .VPNavBar .VPNavBarSearch { display: none; }
+  .VPNavBar .VPNavBarMenu { margin-inline: 20px auto; }
+}
+.vp-doc table { font-size: 14px; }
+.vp-doc h1 { letter-spacing: -.04em; }

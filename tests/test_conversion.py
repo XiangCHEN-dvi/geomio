@@ -4,6 +4,13 @@ import pytest
 import geomio
 
 
+def test_sparse_point_limit():
+    field = geomio.SparseField(geomio.SparseGrid([[0, 0, 0], [100, 0, 0]]), [1, 2])
+    with pytest.raises(ValueError, match="max_cells=1"):
+        geomio.convert(field, geomio.PointCloud, max_cells=1)
+    assert len(geomio.convert(field, geomio.PointCloud, max_cells=2).positions) == 2
+
+
 def signed_volume(mesh):
     a, b, c = mesh.vertices[mesh.faces].transpose(1, 0, 2)
     return (np.cross(a, b) * c).sum() / 6

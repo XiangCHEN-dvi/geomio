@@ -1,7 +1,22 @@
 # Sample geometry sources and redistribution
 
 The Stanford and NIST models retain their upstream terms. The generated
-voxel sample and its generator use the project's [Apache-2.0 license](../LICENSE).
+voxel and trefoil samples and their generators use the project's [Apache-2.0 license](../LICENSE).
+
+## Generated trefoil
+
+[`trefoil.step`](trefoil.step) contains one closed CAD solid. The generator
+lofts circular sections of radius 0.56 at 150 stations along the same
+parametric curve as the [homepage trefoil](../docs/.vitepress/theme/knot.js).
+The STEP file represents the tube with spline surfaces. The browser samples
+the equations directly for its mesh, point cloud and voxel views.
+
+Run [generate_trefoil.py](generate_trefoil.py) from the repository root to
+regenerate only `assets/trefoil.step`.
+
+```sh
+uv run --locked --extra io python assets/generate_trefoil.py
+```
 
 ## Stanford Bunny and Armadillo
 

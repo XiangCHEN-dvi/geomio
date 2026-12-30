@@ -1,0 +1,8 @@
+node_modules/
+.vitepress/cache/
+.vitepress/dist/
+examples/
+api/
+.vitepress/api-index.md
+.vitepress/api-sidebar.json
+.vitepress/project.json

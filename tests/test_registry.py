@@ -7,15 +7,16 @@ from pathlib import Path
 import pytest
 
 import geomio
-from geomio.conversion.registry import _ROUTES
+from geomio.conversion import conversion_routes
 from geomio.io.registry import FORMATS, get_format
 
-README = (Path(__file__).resolve().parents[1] / "README.md").read_text(encoding="utf-8")
+GUIDE = Path(__file__).resolve().parents[1] / "docs" / "guide"
 
 
 def test_documented_formats():
+    formats = (GUIDE / "formats.md").read_text(encoding="utf-8")
     listed = {}
-    for row in README.splitlines():
+    for row in formats.splitlines():
         if not row.startswith("|") or "| Read" not in row:
             continue
         access = row.split("|")[3].strip()
@@ -26,15 +27,16 @@ def test_documented_formats():
     assert listed == {
         suffix: spec.write is not None for suffix, spec in FORMATS.items()
     }
-    assert f"recognizes {len(listed)} suffixes" in README
-    assert f"{sum(listed.values())} have readers and writers" in README
+    assert f"recognizes {len(listed)} suffixes" in formats
+    assert f"{sum(listed.values())} have readers and writers" in formats
 
 
 def test_documented_geometry_classes():
     listed = set()
-    families = README.split("### Geometry families", 1)[1].split(
-        "The concrete class", 1
-    )[0]
+    model = (GUIDE / "index.md").read_text(encoding="utf-8")
+    families = model.split("## Geometry families", 1)[1].split("The concrete class", 1)[
+        0
+    ]
     for line in families.splitlines():
         if line.startswith("| `"):
             family, base, *names = re.findall(r"`([\w]+)`", line)
@@ -54,8 +56,9 @@ def test_documented_geometry_classes():
 
 
 def test_documented_conversions():
-    table = README.split("### Direct conversions", 1)[1].split(
-        "### Methods and options", 1
+    guide = (GUIDE / "conversion.md").read_text(encoding="utf-8")
+    table = guide.split("## Direct conversions", 1)[1].split(
+        "## Methods and options", 1
     )[0]
     listed = set()
     for line in table.splitlines():
@@ -64,7 +67,7 @@ def test_documented_conversions():
             listed.update(
                 (getattr(geomio, source), getattr(geomio, target)) for target in targets
             )
-    assert listed == set(_ROUTES)
+    assert listed == conversion_routes()
 
 
 def test_registry_handlers():

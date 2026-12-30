@@ -11,6 +11,9 @@ _XYZ = ("x", "y", "z")
 _DC = tuple(f"f_dc_{i}" for i in range(3))
 _SCALE = tuple(f"scale_{i}" for i in range(3))
 _ROT = tuple(f"rot_{i}" for i in range(4))
+_GAUSSIAN_MARKERS = {"opacity", "scale_0", "rot_0"}
+_RGB = ("red", "green", "blue")
+_NORMAL = ("nx", "ny", "nz")
 
 
 def _columns(data, names):
@@ -63,7 +66,7 @@ def read_ply(path):
                 props.add(tokens[-1].decode("ascii"))
         else:
             raise ValueError("Incomplete PLY header")
-    if {"opacity", "scale_0", "rot_0"} <= props:
+    if _GAUSSIAN_MARKERS <= props:
         if not set(_XYZ + _ROT + _SCALE + _DC) <= props:
             raise NotImplementedError("Incomplete Gaussian PLY attributes")
         return decode_gaussian_ply(PlyData.read(path)["vertex"].data)
@@ -78,8 +81,7 @@ def read_ply(path):
             else ("vertex_1", "vertex_2")
         )
         return LineMesh(_columns(doc["vertex"].data, _XYZ), _columns(edge, keys))
-    rgb = ("red", "green", "blue")
-    normal = ("nx", "ny", "nz")
+    rgb, normal = _RGB, _NORMAL
     standard = set(_XYZ)
     for group in (rgb, normal):
         if set(group) <= props:
@@ -98,14 +100,16 @@ def write_ply(obj, path):
 
     if isinstance(obj, PointCloud):
         if obj.attributes:
+            # These complete groups change the reader's interpretation of a cloud.
+            for group in (_RGB, _NORMAL, _GAUSSIAN_MARKERS):
+                if set(group) <= obj.attributes.keys():
+                    raise ValueError(f"Reserved PLY property group: {sorted(group)}")
             columns = dict(zip(_XYZ, obj.positions.astype(float, copy=False).T))
             if obj.normals is not None:
-                columns.update(
-                    zip(("nx", "ny", "nz"), np.asarray(obj.normals, dtype=float).T)
-                )
+                columns.update(zip(_NORMAL, np.asarray(obj.normals, dtype=float).T))
             if obj.colors is not None:
                 rgb = np.rint(np.clip(obj.colors, 0, 1) * 255).astype("u1")
-                columns.update(zip(("red", "green", "blue"), rgb.T))
+                columns.update(zip(_RGB, rgb.T))
             for key, values in obj.attributes.items():
                 if key in ("colors", "normals"):
                     continue

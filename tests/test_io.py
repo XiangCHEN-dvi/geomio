@@ -1,4 +1,5 @@
 from pathlib import Path
+from struct import pack
 
 import numpy as np
 import pytest
@@ -6,6 +7,52 @@ import pytest
 import geomio
 
 ASSETS = Path(__file__).resolve().parents[1] / "assets"
+
+
+@pytest.mark.parametrize("x,scale", [(1e40, 1), (0, 1e-50), (0, 1e40)])
+def test_splat_float32_range(tmp_path, x, scale):
+    cloud = geomio.PointCloud([[x, 0, 0]])
+    splat = geomio.convert(cloud, geomio.GaussianSplat, scale=scale)
+    path = tmp_path / "range.splat"
+    path.write_bytes(b"original")
+    with pytest.raises(ValueError, match="float32"):
+        splat.write(path)
+    assert path.read_bytes() == b"original"
+
+
+@pytest.mark.parametrize(
+    "keys",
+    [("red", "green", "blue"), ("nx", "ny", "nz"), ("opacity", "scale_0", "rot_0")],
+)
+def test_ply_reserved_groups(tmp_path, keys):
+    path = tmp_path / "cloud.ply"
+    cloud = geomio.PointCloud([[1, 2, 3]], {k: [1.0] for k in keys})
+    with pytest.raises(ValueError, match="Reserved PLY"):
+        cloud.write(path)
+    assert not path.exists()
+    single = geomio.PointCloud([[1, 2, 3]], {keys[0]: [0.25]})
+    single.write(path)
+    np.testing.assert_array_equal(geomio.read(path).attributes[keys[0]], [0.25])
+
+
+def test_vox_chunks(tmp_path):
+    path = tmp_path / "plain.vox"
+    size = pack("<4s5I", b"SIZE", 12, 0, 1, 1, 1)
+    data = pack("<4sIII4B", b"XYZI", 8, 0, 1, 0, 0, 0, 1)
+
+    def save(chunks):
+        path.write_bytes(
+            pack("<4sI4sII", b"VOX ", 150, b"MAIN", 0, len(chunks)) + chunks
+        )
+
+    save(size + data)
+    np.testing.assert_equal(geomio.read(path).colors, [[1.0, 1.0, 1.0]])
+    save((size + data) * 2)
+    with pytest.raises(NotImplementedError, match="single-model"):
+        geomio.read(path)
+    save(size + data[:-1])
+    with pytest.raises(ValueError, match="chunk length"):
+        geomio.read(path)
 
 
 @pytest.fixture(scope="module")
@@ -76,7 +123,7 @@ def occupied(grid):
     }
 
 
-def test_vox_roundtrip(tmp_path):
+def test_vox_roundtrip(tmp_path, capsys):
     grid = geomio.read(ASSETS / "8x8x8.vox")
     assert isinstance(grid, geomio.VoxelGrid)
     assert (grid.geotype, grid.representation) == ("grid", "voxel_grid")
@@ -91,6 +138,21 @@ def test_vox_roundtrip(tmp_path):
     path = tmp_path / "out.vox"
     grid.write(path)
     assert occupied(geomio.read(path)) == cells
+    assert capsys.readouterr().out == ""
+
+
+def test_vox_model_coordinates(tmp_path):
+    # A translated scene node must not shift the model's local indices.
+    transform = pack("<7i", 0, 0, 1, -1, -1, 1, 1) + pack(
+        "<i2si5s", 2, b"_t", 5, b"4 5 6"
+    )
+    shape = pack("<5i", 1, 0, 1, 0, 0)
+    chunks = (ASSETS / "8x8x8.vox").read_bytes()[20:]
+    chunks += pack("<4sII", b"nTRN", len(transform), 0) + transform
+    chunks += pack("<4sII", b"nSHP", len(shape), 0) + shape
+    path = tmp_path / "scene.vox"
+    path.write_bytes(pack("<4sI4sII", b"VOX ", 150, b"MAIN", 0, len(chunks)) + chunks)
+    assert occupied(geomio.read(path)) == occupied(geomio.read(ASSETS / "8x8x8.vox"))
 
 
 def test_conversions(bunny, tmp_path):

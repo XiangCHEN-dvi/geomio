@@ -64,7 +64,12 @@ def write_splat(obj, path):
             "SPLAT stores only DC color. Use Gaussian PLY for higher-order SH."
         )
     data = np.empty(len(obj.positions), dtype=_SPLAT)
-    data["p"], data["s"] = obj.positions, obj.scales
+    with np.errstate(over="ignore", under="ignore"):
+        data["p"], data["s"] = obj.positions, obj.scales
+    if not np.isfinite(data["p"]).all():
+        raise ValueError("SPLAT positions must be finite in float32")
+    if not np.isfinite(data["s"]).all() or (data["s"] <= 0).any():
+        raise ValueError("SPLAT scales must be finite and positive in float32")
     data["rgba"] = np.rint(
         np.clip(
             np.column_stack((obj.sh_coefficients[:, 0, :] * _C0 + 0.5, obj.opacity)),

@@ -198,6 +198,11 @@ for _source in (SampledField, SparseField):
     _ROUTES[_source, PointCloud] = fields.sample_points
 
 
+def conversion_routes() -> frozenset[tuple[type[Geometry], type[Geometry]]]:
+    """Return registered (source, target) class pairs, excluding implicit identities."""
+    return frozenset(_ROUTES)
+
+
 def _default(obj, target):
     if target == "point":
         return PointCloud

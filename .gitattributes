@@ -2,4 +2,5 @@
 
 assets/*.ply binary
 assets/*.stp binary
+assets/*.step binary
 assets/*.vox binary

@@ -87,6 +87,7 @@ def uniform_attribute(grid, *, name=None, kind=None):
 
 def sample_points(field, *, max_cells=10_000_000):
     if isinstance(field, SparseField):
+        check_count((len(field.grid.indices),), max_cells)
         xyz = field.grid.centers
         values = field.values
     else:

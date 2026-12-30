@@ -1,23 +1,55 @@
 from pathlib import Path
-from struct import pack
+from struct import pack, unpack_from
 
 from ...geometry import VoxelGrid
 
 
+def _model_chunks(file_path: str):
+    """Read MAIN's immediate children, skipping scene transforms and nested data."""
+    data = memoryview(Path(file_path).read_bytes())
+    if len(data) < 20:
+        raise ValueError("Truncated VOX header")
+    magic, version, name, size, length = unpack_from("<4sI4sII", data)
+    if magic != b"VOX " or version not in (150, 200) or name != b"MAIN" or size:
+        raise ValueError("Invalid VOX header or unsupported version")
+    end = 20 + length
+    if end > len(data):
+        raise ValueError("Truncated VOX MAIN chunk")
+    offset = 20
+    while offset < end:
+        if end - offset < 12:
+            raise ValueError("Truncated VOX chunk header")
+        name, size, children = unpack_from("<4sII", data, offset)
+        offset += 12
+        if offset + size + children > end:
+            raise ValueError("Invalid VOX chunk length")
+        yield name, data[offset : offset + size]
+        offset += size + children
+
+
 def read_vox(file_path: str) -> VoxelGrid:
     import numpy as np
-    from midvoxio.models import default_palette
-    from midvoxio.parser import Parser
 
-    data = Parser(file_path).parse()
-    if len(data.voxels) != 1:
-        raise NotImplementedError("Only single-model VOX files are supported")
-    palette = data.palettes[0]
-    if palette is default_palette:
+    cells = palette = None
+    for name, chunk in _model_chunks(file_path):
+        if name == b"XYZI":
+            if cells is not None:
+                raise NotImplementedError("Only single-model VOX files are supported")
+            if len(chunk) < 4 or len(chunk) != 4 + 4 * unpack_from("<I", chunk)[0]:
+                raise ValueError("Invalid VOX voxel count")
+            cells = np.frombuffer(chunk, dtype="u1", offset=4).reshape(-1, 4)
+        elif name == b"RGBA" and palette is None:
+            if len(chunk) != 1024:
+                raise ValueError("Invalid VOX palette length")
+            palette = np.frombuffer(chunk, dtype="u1").reshape(256, 4)
+    if cells is None:
+        raise ValueError("Missing VOX voxel data")
+    if palette is None:
+        from midvoxio.models import default_palette
+
         # The built-in palette includes index zero and uses packed RGBA integers.
-        palette = np.asarray(palette[1:], dtype="<u4").view("u1").reshape(-1, 4)
-    colors = np.asarray(palette, dtype=float)[:, :3] / 255
-    cells = np.asarray(data.voxels[0], dtype=int).reshape(-1, 4)
+        palette = np.asarray(default_palette[1:], dtype="<u4").view("u1").reshape(-1, 4)
+    colors = palette[:, :3] / 255
     cells = cells[cells[:, 3] != 0]
     if not len(cells):
         raise ValueError(f"No occupied voxels in {file_path}")
