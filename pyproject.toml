@@ -10,7 +10,7 @@ include = ["/src/geomio", "/README.md", "/LICENSE", "/pyproject.toml"]
 
 [project]
 name = "geomio"
-version = "0.0.1"
+version = "0.0.2"
 authors = [
   {name="Xiang CHEN", email="xiangchen.ai@outlook.com"},
 ]
