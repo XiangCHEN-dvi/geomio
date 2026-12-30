@@ -71,3 +71,32 @@ For API changes, update descriptions and examples in `docs/reference_data.py`.
 The generator reads signatures and registered operations from the checkout.
 Both dev and build regenerate `docs/api/` and `docs/examples/` at startup.
 Run `npm run build` before submitting a pull request.
+
+## Deployment and releases
+
+Select **GitHub Actions** under **Settings → Pages → Source**. Changes to the
+site or its build inputs on `main` deploy after tests and the site build pass.
+Pull requests run checks only.
+
+For PyPI, create a GitHub environment named `pypi`. Under deployment branches
+and tags, allow tags matching `v*`. Register a [trusted publisher](https://docs.pypi.org/trusted-publishers/adding-a-publisher/)
+for `geomio` with owner `XiangCHEN-dvi`, repository `geomio`, workflow
+`pypi.yml` and environment `pypi`. Use a pending publisher for the first release.
+
+Pushing to `main` alone never publishes to PyPI. For the first release, push
+the workflow to `main` and tag that commit with the current project version.
+
+```sh
+git tag v0.0.1
+git push origin v0.0.1
+```
+
+For subsequent releases, run `uv version --bump patch`, commit `pyproject.toml`
+and `uv.lock`, and push to `main` before pushing the matching tag.
+The tagged commit must be on `main`. The new tag must exactly match
+`v` followed by `[project].version` and exceed all other public version tags
+under PEP 440 ordering.
+
+The workflow runs tests, builds the source distribution and wheel, checks the
+installed wheel and publishes both files. If publishing fails because of
+configuration, fix the settings and re-run the failed job.
