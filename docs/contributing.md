@@ -83,14 +83,14 @@ and tags, allow tags matching `v*`. Register a [trusted publisher](https://docs.
 for `geomio` with owner `XiangCHEN-dvi`, repository `geomio`, workflow
 `pypi.yml` and environment `pypi`. Use a pending publisher for the first release.
 
-Pushing to `main` alone never publishes to PyPI. For each new release, run
-`uv version --bump patch`, commit `pyproject.toml` and `uv.lock`, and push to
-`main` before pushing the matching tag. For example, for version `0.0.2`:
+Publishing a GitHub Release starts the PyPI workflow, including when you
+publish a pre-release. Pushing a tag or saving a draft does not start it.
 
-```sh
-git tag v0.0.2
-git push origin v0.0.2
-```
+1. Bump the version (for example, `uv version --bump patch`), commit
+   `pyproject.toml` and `uv.lock`, and push to `main`.
+2. On GitHub, open **Releases → Draft a new release**. Select the matching
+   tag or create it on the release commit, for example `v0.0.3` for `0.0.3`.
+3. Review the release notes and click **Publish release**.
 
 The tagged commit must be on `main`. The new tag must exactly match
 `v` followed by `[project].version` and exceed all other public version tags
